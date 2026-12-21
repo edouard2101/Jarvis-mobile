@@ -1,0 +1,33 @@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 512 512">
+
+  <defs>
+    <radialGradient id="blue">
+      <stop offset="0%" stop-color="#36c8ff"/>
+      <stop offset="60%" stop-color="#07518e"/>
+      <stop offset="100%" stop-color="#050b18"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512"
+        rx="110" fill="#050b18"/>
+
+  <circle cx="256" cy="256" r="190"
+          fill="none" stroke="#168bff"
+          stroke-width="8"/>
+
+  <circle cx="256" cy="256" r="150"
+          fill="url(#blue)"/>
+
+  <circle cx="256" cy="256" r="110"
+          fill="none" stroke="#8bdcff"
+          stroke-width="5"/>
+
+  <text x="256" y="310"
+        font-size="170"
+        text-anchor="middle"
+        font-family="Arial"
+        font-weight="bold"
+        fill="white">J</text>
+</svg>
