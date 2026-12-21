@@ -1,0 +1,402 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+ content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<meta name="theme-color" content="#050b18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style"
+ content="black-translucent">
+
+<title>JARVIS</title>
+
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #050b18;
+  color: #e7f4ff;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+  padding:
+    env(safe-area-inset-top)
+    18px
+    env(safe-area-inset-bottom);
+}
+
+header {
+  text-align: center;
+  padding: 22px 0;
+  letter-spacing: 5px;
+  color: #54c8ff;
+  font-weight: bold;
+}
+
+.status {
+  text-align: center;
+  color: #65aaff;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.core {
+  width: 175px;
+  height: 175px;
+  border-radius: 50%;
+  margin: 35px auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle,
+    #1c91d8 0%,
+    #07518e 35%,
+    #071b39 68%,
+    transparent 72%);
+  box-shadow:
+    0 0 25px #168bff,
+    0 0 65px #07518e;
+  animation: pulse 3s infinite ease-in-out;
+}
+
+.core span {
+  font-size: 45px;
+  color: white;
+  text-shadow: 0 0 20px #5ecaff;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+#messages {
+  height: 37vh;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid #163b60;
+  border-radius: 15px;
+  background: #081426;
+}
+
+.message {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.user {
+  background: #103b60;
+  margin-left: 25px;
+}
+
+.jarvis {
+  background: #10243b;
+  margin-right: 25px;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+input {
+  min-width: 0;
+  flex: 1;
+  background: #0c1c31;
+  border: 1px solid #28618c;
+  border-radius: 12px;
+  padding: 14px;
+  color: white;
+  font-size: 16px;
+}
+
+button {
+  background: #087ac0;
+  border: 0;
+  color: white;
+  border-radius: 12px;
+  padding: 12px 15px;
+  font-size: 15px;
+}
+
+button:active {
+  opacity: .7;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.actions button {
+  background: #102b49;
+  border: 1px solid #236497;
+}
+
+footer {
+  text-align: center;
+  margin-top: 24px;
+  color: #52718d;
+  font-size: 11px;
+}
+</style>
+</head>
+
+<body>
+
+<header>J.A.R.V.I.S.</header>
+
+<div class="status" id="status">
+  SYSTEME INITIALISE
+</div>
+
+<div class="core">
+  <span>J</span>
+</div>
+
+<div id="messages" aria-live="polite">
+  <div class="message jarvis">
+    <strong>JARVIS</strong><br>
+    Bonjour. Je suis prêt à vous assister.
+  </div>
+</div>
+
+<div class="controls">
+  <input
+    id="question"
+    type="text"
+    placeholder="Parlez à JARVIS..."
+    autocomplete="off"
+  >
+  <button id="send">Envoyer</button>
+</div>
+
+<div class="actions">
+  <button id="mic">🎙 Parler</button>
+  <button id="sound">🔊 Voix ON</button>
+  <button id="clear">Effacer</button>
+</div>
+
+<footer>
+  JARVIS MOBILE — VERSION 0.1
+</footer>
+
+<script>
+const messages = document.getElementById("messages");
+const input = document.getElementById("question");
+const statusText = document.getElementById("status");
+
+let soundEnabled = true;
+
+let history = [];
+
+try {
+  history = JSON.parse(
+    localStorage.getItem("jarvis_history") || "[]"
+  );
+} catch {
+  history = [];
+}
+
+function saveHistory() {
+  localStorage.setItem(
+    "jarvis_history",
+    JSON.stringify(history.slice(-50))
+  );
+}
+
+function addMessage(role, text) {
+  const div = document.createElement("div");
+  div.className = "message " + role;
+
+  const label = document.createElement("strong");
+  label.textContent = role === "user" ? "VOUS" : "JARVIS";
+
+  const content = document.createElement("div");
+  content.textContent = text;
+
+  div.appendChild(label);
+  div.appendChild(document.createElement("br"));
+  div.appendChild(content);
+
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function speak(text) {
+  if (!soundEnabled || !("speechSynthesis" in window)) {
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "fr-FR";
+  speech.rate = 0.95;
+  speech.pitch = 0.9;
+
+  window.speechSynthesis.speak(speech);
+}
+
+function answer(question) {
+  const q = question.toLowerCase();
+
+  if (q.includes("bonjour")) {
+    return "Bonjour. Heureux de vous assister. Que puis-je faire ?";
+  }
+
+  if (q.includes("ton nom") || q.includes("qui es-tu")) {
+    return "Je suis JARVIS, votre assistant personnel.";
+  }
+
+  if (q.includes("heure")) {
+    return "Il est actuellement " +
+      new Date().toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit"
+      }) + ".";
+  }
+
+  if (q.includes("date")) {
+    return "Nous sommes le " +
+      new Date().toLocaleDateString("fr-FR") + ".";
+  }
+
+  if (q.includes("comment vas-tu")) {
+    return "Tous mes systèmes de démonstration fonctionnent.";
+  }
+
+  if (q.includes("aide")) {
+    return "Je peux vous saluer, vous donner la date et l'heure. " +
+      "Mon intelligence artificielle complète sera ajoutée ensuite.";
+  }
+
+  return "Commande reçue. Mon moteur d'intelligence artificielle " +
+    "n'est pas encore connecté. Cette version est un prototype.";
+}
+
+function sendMessage() {
+  const question = input.value.trim();
+
+  if (!question) return;
+
+  addMessage("user", question);
+
+  history.push({
+    role: "user",
+    content: question
+  });
+
+  saveHistory();
+
+  input.value = "";
+
+  statusText.textContent = "TRAITEMENT...";
+
+  const response = answer(question);
+
+  addMessage("jarvis", response);
+
+  history.push({
+    role: "assistant",
+    content: response
+  });
+
+  saveHistory();
+
+  speak(response);
+
+  statusText.textContent = "SYSTEME OPERATIONNEL";
+}
+
+document.getElementById("send").onclick = sendMessage;
+
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter") sendMessage();
+});
+
+document.getElementById("sound").onclick = () => {
+  soundEnabled = !soundEnabled;
+
+  document.getElementById("sound").textContent =
+    soundEnabled ? "🔊 Voix ON" : "🔇 Voix OFF";
+};
+
+document.getElementById("clear").onclick = () => {
+  if (!confirm("Effacer toute la mémoire locale ?")) return;
+
+  history = [];
+  saveHistory();
+  messages.innerHTML = "";
+  addMessage("jarvis", "Mémoire locale réinitialisée.");
+};
+
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+document.getElementById("mic").onclick = () => {
+  if (!SpeechRecognition) {
+    statusText.textContent =
+      "DICTEE NON DISPONIBLE : UTILISEZ LE MICRO DU CLAVIER IPHONE";
+    input.focus();
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+
+  recognition.lang = "fr-FR";
+  recognition.interimResults = false;
+
+  recognition.onstart = () => {
+    statusText.textContent = "JE VOUS ECOUTE...";
+  };
+
+  recognition.onresult = event => {
+    input.value =
+      event.results[0][0].transcript;
+    sendMessage();
+  };
+
+  recognition.onerror = () => {
+    statusText.textContent = "ERREUR MICROPHONE";
+  };
+
+  recognition.onend = () => {
+    if (statusText.textContent === "JE VOUS ECOUTE...") {
+      statusText.textContent = "SYSTEME OPERATIONNEL";
+    }
+  };
+
+  recognition.start();
+};
+
+history.forEach(item => {
+  addMessage(
+    item.role === "user" ? "user" : "jarvis",
+    item.content
+  );
+});
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js")
+    .catch(error => console.error(error));
+}
+</script>
+
+</body>
+</html>
